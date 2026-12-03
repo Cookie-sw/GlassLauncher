@@ -9,9 +9,59 @@ import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.Shader
 import android.net.Uri
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+
+object WallpaperCatalog {
+    val day = (1..16).map { "day_%02d".format(it) }
+    val night = (1..16).map { "night_%02d".format(it) }
+}
+
+object ThumbCache {
+    private val map = ConcurrentHashMap<String, ImageBitmap>()
+
+    fun get(name: String): ImageBitmap? = map[name]
+
+    fun load(ctx: Context, name: String): ImageBitmap? {
+        map[name]?.let { return it }
+        val bmp = WallpaperTools.loadAsset(ctx, name, 8) ?: return null
+        val img = bmp.asImageBitmap()
+        map[name] = img
+        return img
+    }
+}
 
 object WallpaperTools {
+
+    fun loadAsset(ctx: Context, name: String, sample: Int = 1): Bitmap? {
+        return try {
+            val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+            ctx.assets.open("wallpapers/$name.jpg").use { BitmapFactory.decodeStream(it, null, opts) }
+        } catch (e: Throwable) {
+            null
+        }
+    }
+
+    /** key: "asset:day_01" или "file" */
+    fun loadByKey(ctx: Context, key: String): Bitmap? =
+        if (key.startsWith("asset:")) loadAsset(ctx, key.removePrefix("asset:")) else load(ctx)
+
+    /** Средняя яркость картинки 0..1 (чтобы выбрать светлый или тёмный текст). */
+    fun luminance(b: Bitmap): Float {
+        val s = Bitmap.createScaledBitmap(b, 32, 18, true)
+        val px = IntArray(32 * 18)
+        s.getPixels(px, 0, 32, 0, 0, 32, 18)
+        var sum = 0f
+        for (p in px) {
+            val r = (p shr 16) and 255
+            val g = (p shr 8) and 255
+            val bl = p and 255
+            sum += 0.299f * r + 0.587f * g + 0.114f * bl
+        }
+        return sum / px.size / 255f
+    }
 
     private fun file(ctx: Context) = File(ctx.filesDir, "wallpaper.img")
 

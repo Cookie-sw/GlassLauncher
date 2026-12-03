@@ -30,13 +30,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 
-/** Всё, что зависит от выбранной темы: форма, прозрачность, затемнение фона. */
+/** Всё, что зависит от выбранной темы: форма, прозрачность, затемнение фона, цвет текста. */
 class Look(
     val theme: ThemeStyle,
     val accent: Color,
     glassRadius: Int,
-    glassOpacity: Int
+    glassOpacity: Int,
+    val lum: Float
 ) {
+    val lightWall = lum > 0.55f
     val shape = RoundedCornerShape(
         when (theme) {
             ThemeStyle.MD3 -> 28.dp
@@ -45,11 +47,16 @@ class Look(
         }
     )
     val opacity = glassOpacity / 100f
-    val scrim = when (theme) {
+    val scrim: Float = when (theme) {
         ThemeStyle.MD3 -> 0.55f
-        ThemeStyle.FLUENT -> 0.25f
-        ThemeStyle.GLASS -> 0.12f
+        ThemeStyle.FLUENT -> if (lightWall) 0.08f else 0.25f
+        ThemeStyle.GLASS -> if (lightWall) 0.0f else 0.12f
     }
+    /** Текст прямо на обоях. */
+    val bgText: Color = if (theme == ThemeStyle.MD3 || !lightWall) Color.White else Color(0xFF14141A)
+    /** Текст на панелях. */
+    val panelText: Color = if (theme == ThemeStyle.GLASS && lightWall) Color(0xFF14141A) else Color.White
+    val dimText: Color = panelText.copy(alpha = 0.72f)
 }
 
 /** Рисует кусок размытых обоев ровно под панелью: получается эффект стекла без живого blur. */
@@ -103,10 +110,12 @@ fun Modifier.panel(look: Look, blurred: ImageBitmap?, focused: Boolean): Modifie
                 }
                 ThemeStyle.FLUENT -> {
                     drawBlur(blurred, pos, view.width, view.height)
+                    drawRect(Color.Black.copy(alpha = look.scrim))
                     drawRect(Color(0xFF1F1F1F).copy(alpha = 0.60f - 0.14f * f))
                 }
                 ThemeStyle.GLASS -> {
                     drawBlur(blurred, pos, view.width, view.height)
+                    drawRect(Color.Black.copy(alpha = look.scrim))
                     drawRect(Color.White.copy(alpha = (look.opacity + 0.10f * f).coerceIn(0f, 0.9f)))
                     drawRect(
                         Brush.verticalGradient(

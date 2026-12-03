@@ -28,6 +28,10 @@ fun loadApps(ctx: Context): List<AppInfo> {
     return result.values.sortedBy { it.label.lowercase() }
 }
 
+/** Приложения, которые по умолчанию стоят в ленте, пока пользователь не выбрал свои. */
+fun defaultFavorites(apps: List<AppInfo>, hidden: Set<String>): List<String> =
+    apps.filter { it.pkg !in hidden }.take(8).map { it.pkg }
+
 object IconCache {
     private val map = ConcurrentHashMap<String, ImageBitmap>()
 
