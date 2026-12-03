@@ -69,4 +69,4 @@ Kotlin, Jetpack Compose, Material 3. Минимальная версия Android
 
 ## Лицензия
 
-GPL 3.0
+GPL 3.0 
